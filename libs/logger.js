@@ -30,10 +30,18 @@ logger.setVerbosity = function setVerbosity (verbosity) {
   loggerVerbosity = verbosity;
 };
 
-logger.error = function (message) {
+// sync: write the file line before returning, for an error logged right before
+// the process dies (the stream would lose it). PS-2491
+logger.error = function (message, sync) {
   message = message.toString();
 
-  logFile.write(`[${fileName}] [${getDate()}] ${util.format(message)}\r\n`);
+  const line = `[${fileName}] [${getDate()}] ${util.format(message)}\r\n`;
+
+  if (sync === true) {
+    fs.appendFileSync(logFilePath, line);
+  } else {
+    logFile.write(line);
+  }
 
   if (isService) {
     return eventLogger.error(message);

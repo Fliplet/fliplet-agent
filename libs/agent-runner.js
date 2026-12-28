@@ -1,5 +1,6 @@
 const _ = require('lodash');
 const fs = require('fs');
+const net = require('net');
 const url = require('url');
 const path = require('path');
 const util = require('util');
@@ -10,7 +11,6 @@ const package = require(path.join(__dirname, '../', 'package.json'));
 const moment = require('moment');
 const mime = require('mime');
 const Sentry = require('@sentry/node');
-const sprequest = require('sp-request');
 const CronJob = require('cron').CronJob;
 const readFile = util.promisify(fs.readFile);
 
@@ -44,6 +44,15 @@ const agent = function initAgent(config) {
       }
     }, this.config.database);
 
+    // PS-2491: Node 26+ rejects an IP address as the TLS server name, which crashes tedious with an uncaught error.
+    // ponytail: configs using database.url are not checked, the host is only known once Sequelize parses the url.
+    const db = this.config.database;
+
+    if (db.dialect === 'mssql' && _.get(db, 'dialectOptions.encrypt') === true && !db.dialectModulePath
+      && net.isIP(db.host) && parseInt(process.versions.node, 10) >= 26) {
+      log.critical(`[DB] Cannot connect to SQL Server: "database_encrypt" is on and "database_host" is an IP address (${db.host}). This version of the agent cannot open an encrypted connection to an IP address on Node.js 26 or newer. Please set "database_host" to the host name of the server, or run the agent with Node.js 24.`);
+    }
+
     // Init connections
     this.db = this.config.database.url
       ? (new Sequelize(this.config.database.url, this.config.database))
@@ -65,7 +74,7 @@ const agent = function initAgent(config) {
       // Check whether we're on the latest version
       return axios.get('https://registry.npmjs.org/-/package/fliplet-agent/dist-tags').then(function (response) {
         if (response.data && response.data.latest && response.data.latest !== package.version) {
-          log.warn(`[VERSION] Your current version of the Fliplet Agent is ${package.version}, while the latest version available is ${response.data.latest}. We recommend that you upgrade to the latest version by executing the following command: "npm update fliplet-agent -g".`);
+          log.warn(`[VERSION] Your current version of the Fliplet Agent is ${package.version}, while the latest version available is ${response.data.latest}. We recommend that you upgrade to the latest version by executing the following command: "npm install fliplet-agent -g". If the agent runs as a Windows service, uninstall the service before upgrading ("fliplet-agent uninstall <config file>") and install it again afterwards ("fliplet-agent install <config file>").`);
         }
       }).catch(function () {
         // nothing
@@ -378,7 +387,9 @@ agent.prototype.runPushOperation = async function runPushOperation(operation) {
                         };
                       });
                       break;
-                    case 'sharepoint':
+                    case 'sharepoint': {
+                      // PS-2491: loaded here so a broken SharePoint library cannot stop agents that don't use it
+                      const sprequest = require('sp-request');
                       const credentialOptions = { username: definition.username, password: definition.password };
                       const spr = sprequest.create(credentialOptions);
 
@@ -393,6 +404,7 @@ agent.prototype.runPushOperation = async function runPushOperation(operation) {
                         };
                       });
                       break;
+                    }
                   }
 
                   return operation.catch((err) => {

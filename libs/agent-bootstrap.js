@@ -121,5 +121,11 @@ if (typeof config.setup !== 'function') {
 
 log.setVerbosity(config.config.logVerbosity || 'debug');
 
-module.exports.Agent = require('./agent-runner');
+// PS-2491: a failed load used to reach stderr only, which a Windows service never shows
+try {
+  module.exports.Agent = require('./agent-runner');
+} catch (e) {
+  log.error(`[BOOT] The agent could not load on Node.js ${process.version}: ${e.message}. Please reinstall it by running "npm install fliplet-agent -g". ${e.stack}`, true);
+  throw e;
+}
 module.exports.config = config;
