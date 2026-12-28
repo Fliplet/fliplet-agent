@@ -48,9 +48,9 @@ const agent = function initAgent(config) {
     // ponytail: configs using database.url are not checked, the host is only known once Sequelize parses the url.
     const db = this.config.database;
 
-    if (db.dialect === 'mssql' && _.get(db, 'dialectOptions.encrypt') === true && !db.dialectModulePath
+    if (db.dialect === 'mssql' && _.get(db, 'dialectOptions.encrypt') && !db.dialectModulePath
       && net.isIP(db.host) && parseInt(process.versions.node, 10) >= 26) {
-      log.critical(`[DB] Cannot connect to SQL Server: "database_encrypt" is on and "database_host" is an IP address (${db.host}). This version of the agent cannot open an encrypted connection to an IP address on Node.js 26 or newer. Please set "database_host" to the host name of the server, or run the agent with Node.js 24.`);
+      log.critical(`[DB] Cannot connect to SQL Server: 'database_encrypt' is on and 'database_host' is an IP address (${db.host}). This version of the agent cannot open an encrypted connection to an IP address on Node.js 26 or newer. Please set 'database_host' to the host name of the server, or run the agent with Node.js 24.`);
     }
 
     // Init connections
@@ -74,7 +74,7 @@ const agent = function initAgent(config) {
       // Check whether we're on the latest version
       return axios.get('https://registry.npmjs.org/-/package/fliplet-agent/dist-tags').then(function (response) {
         if (response.data && response.data.latest && response.data.latest !== package.version) {
-          log.warn(`[VERSION] Your current version of the Fliplet Agent is ${package.version}, while the latest version available is ${response.data.latest}. We recommend that you upgrade to the latest version by executing the following command: "npm install fliplet-agent -g". If the agent runs as a Windows service, uninstall the service before upgrading ("fliplet-agent uninstall <config file>") and install it again afterwards ("fliplet-agent install <config file>").`);
+          log.warn(`[VERSION] Your current version of the Fliplet Agent is ${package.version}, while the latest version available is ${response.data.latest}. We recommend that you upgrade to the latest version by executing the following command: 'npm install fliplet-agent -g'. If the agent runs as a Windows service, uninstall the service before upgrading ('fliplet-agent uninstall C:\\path\\to\\config.yml') and install it again afterwards ('fliplet-agent install C:\\path\\to\\config.yml').`);
         }
       }).catch(function () {
         // nothing

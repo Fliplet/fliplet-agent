@@ -121,11 +121,15 @@ if (typeof config.setup !== 'function') {
 
 log.setVerbosity(config.config.logVerbosity || 'debug');
 
-// PS-2491: a failed load used to reach stderr only, which a Windows service never shows
+// PS-2491: a failed load used to reach stderr only, which a Windows service never shows.
+// One line, no double quotes: the Windows event log command breaks on either.
 try {
   module.exports.Agent = require('./agent-runner');
 } catch (e) {
-  log.error(`[BOOT] The agent could not load on Node.js ${process.version}: ${e.message}. Please reinstall it by running "npm install fliplet-agent -g". ${e.stack}`, true);
+  const frames = String(e.stack).split('\n').filter(line => /^\s*at /.test(line)).slice(0, 3).join(' ');
+  const message = `[BOOT] The agent could not load on Node.js ${process.version}: ${e.message}. Please reinstall it by running 'npm install fliplet-agent -g'. ${frames}`;
+
+  log.error(message.replace(/\s+/g, ' ').replace(/"/g, '\'').trim(), true);
   throw e;
 }
 module.exports.config = config;
