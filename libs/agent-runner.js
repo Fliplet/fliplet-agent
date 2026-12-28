@@ -50,7 +50,7 @@ const agent = function initAgent(config) {
 
     if (db.dialect === 'mssql' && _.get(db, 'dialectOptions.encrypt') && !db.dialectModulePath
       && net.isIP(db.host) && parseInt(process.versions.node, 10) >= 26) {
-      log.critical(`[DB] Cannot connect to SQL Server: 'database_encrypt' is on and 'database_host' is an IP address (${db.host}). This version of the agent cannot open an encrypted connection to an IP address on Node.js 26 or newer. Please set 'database_host' to the host name of the server, or run the agent with Node.js 24.`);
+      log.critical(`[DB] Cannot connect to SQL Server: encryption is on ('database_encrypt' in a YAML config, 'database.dialectOptions.encrypt' in a JS config) and the database host is an IP address (${db.host}). This version of the agent cannot open an encrypted connection to an IP address on Node.js 26 or newer. Please set the host ('database_host' in a YAML config, 'database.host' in a JS config) to the host name of the server, or run the agent with Node.js 24.`);
     }
 
     // Init connections

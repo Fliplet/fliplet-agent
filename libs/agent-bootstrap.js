@@ -126,10 +126,14 @@ log.setVerbosity(config.config.logVerbosity || 'debug');
 try {
   module.exports.Agent = require('./agent-runner');
 } catch (e) {
-  const frames = String(e.stack).split('\n').filter(line => /^\s*at /.test(line)).slice(0, 3).join(' ');
-  const message = `[BOOT] The agent could not load on Node.js ${process.version}: ${e.message}. Please reinstall it by running 'npm install fliplet-agent -g'. ${frames}`;
+  // finally: the original error is rethrown even when the logging itself fails.
+  try {
+    const frames = String(e && e.stack || '').split('\n').filter(line => /^\s*at /.test(line)).slice(0, 3).join(' ');
+    const message = `[BOOT] The agent could not load on Node.js ${process.version}: ${e && e.message || e}. Please reinstall it by running 'npm install fliplet-agent -g'. If the agent runs as a Windows service, read the update steps in the documentation first: https://developers.fliplet.com/Data-integration-service.html ${frames}`;
 
-  log.error(message.replace(/\s+/g, ' ').replace(/"/g, '\'').trim(), true);
-  throw e;
+    log.error(message.replace(/\s+/g, ' ').replace(/"/g, '\'').trim(), true);
+  } finally {
+    throw e;
+  }
 }
 module.exports.config = config;
