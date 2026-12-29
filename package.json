@@ -1,11 +1,21 @@
 {
   "name": "fliplet-agent",
-  "version": "2.0.7",
+  "version": "2.0.8",
   "description": "Fliplet Agent (Data Integration Service) is a command line utility to synchronize data to and from Fliplet Servers.",
   "main": "fliplet-agent.js",
   "scripts": {
-    "test": "exit 1"
+    "test": "node scripts/check-load.js"
   },
+  "engines": {
+    "node": ">=22"
+  },
+  "files": [
+    "fliplet-agent*.js",
+    "libs/*.js",
+    "sample.js",
+    "sample.rest.js",
+    "sample.yml"
+  ],
   "author": "Nicholas Valbusa",
   "license": "ISC",
   "bin": {
@@ -28,7 +38,7 @@
     "moment": "^2.29.4",
     "mysql2": "^1.6.1",
     "node-windows": "^0.1.14",
-    "pg": "^7.5.0",
+    "pg": "^8.23.1",
     "pg-hstore": "^2.3.2",
     "promise-limit": "^2.7.0",
     "sequelize": "^4.43.1",

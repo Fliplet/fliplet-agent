@@ -30,10 +30,18 @@ logger.setVerbosity = function setVerbosity (verbosity) {
   loggerVerbosity = verbosity;
 };
 
-logger.error = function (message) {
+// sync: write the file line before returning, for an error logged right before
+// the process dies (the stream would lose it). PS-2491
+logger.error = function (message, sync) {
   message = message.toString();
 
-  logFile.write(`[${fileName}] [${getDate()}] ${util.format(message)}\r\n`);
+  const line = `[${fileName}] [${getDate()}] ${util.format(message)}\r\n`;
+
+  if (sync === true) {
+    fs.appendFileSync(logFilePath, line);
+  } else {
+    logFile.write(line);
+  }
 
   if (isService) {
     return eventLogger.error(message);
@@ -56,7 +64,14 @@ logger.warn = function (message) {
 
 logger.critical = function (message) {
   message = message.toString();
-  logFile.write(`[${fileName}] [${getDate()}] ${util.format(message)}\r\n`);
+
+  // Sync write: the process dies right after, the stream would lose the line. PS-2491
+  try {
+    fs.appendFileSync(logFilePath, `[${fileName}] [${getDate()}] ${util.format(message)}\r\n`);
+  } catch (e) {
+    // An unwritable log file must not hide the critical error thrown below.
+  }
+
   Sentry.captureException(message);
 
   if (isService) {

@@ -121,5 +121,19 @@ if (typeof config.setup !== 'function') {
 
 log.setVerbosity(config.config.logVerbosity || 'debug');
 
-module.exports.Agent = require('./agent-runner');
+// PS-2491: a failed load used to reach stderr only, which a Windows service never shows.
+// One line, no double quotes: the Windows event log command breaks on either.
+try {
+  module.exports.Agent = require('./agent-runner');
+} catch (e) {
+  // finally: the original error is rethrown even when the logging itself fails.
+  try {
+    const frames = String(e && e.stack || '').split('\n').filter(line => /^\s*at /.test(line)).slice(0, 3).join(' ');
+    const message = `[BOOT] The agent could not load on Node.js ${process.version}: ${e && e.message || e}. Please reinstall it by running 'npm install fliplet-agent -g'. If the agent runs as a Windows service, read the update steps in the documentation first: https://developers.fliplet.com/Data-integration-service.html ${frames}`;
+
+    log.error(message.replace(/\s+/g, ' ').replace(/"/g, '\'').trim(), true);
+  } finally {
+    throw e;
+  }
+}
 module.exports.config = config;
