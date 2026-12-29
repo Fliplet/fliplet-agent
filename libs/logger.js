@@ -64,7 +64,14 @@ logger.warn = function (message) {
 
 logger.critical = function (message) {
   message = message.toString();
-  logFile.write(`[${fileName}] [${getDate()}] ${util.format(message)}\r\n`);
+
+  // Sync write: the process dies right after, the stream would lose the line. PS-2491
+  try {
+    fs.appendFileSync(logFilePath, `[${fileName}] [${getDate()}] ${util.format(message)}\r\n`);
+  } catch (e) {
+    // An unwritable log file must not hide the critical error thrown below.
+  }
+
   Sentry.captureException(message);
 
   if (isService) {
